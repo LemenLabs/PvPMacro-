@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "pvpmacro",
+  "version": "${version}",
+  "name": "Pvpmacro",
+  "description": "Client-side Minecraft combat macros, configurable keybinds, presets, inventory utilities and timing controls.",
+  "authors": [
+    "Lemen Labs"
+  ],
+  "license": "CC0-1.0",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.pvpmacro.Pvpmacro"
+    ],
+    "client": [
+      "com.pvpmacro.PvpMacroMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

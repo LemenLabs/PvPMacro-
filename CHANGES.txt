@@ -1,6 +1,6 @@
 PvPMacro 1.3.0 -> 1.4.0 changes (replace/add these files, DELETE the three listed below)
 
-DELETE from src/main/java/com/pvpmacro/:
+UPLOAD these three too (they are now empty stubs; uploading them over the old ones fixes the build. Deleting them also works):
   AutoToolSwitch.java   (Auto Tool removed)
   PresetStore.java      (replaced by KeybindPresetManager)
   KeybindPanel.java     (its job is now inside MenuScreen)

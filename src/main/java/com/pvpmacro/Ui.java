@@ -146,22 +146,22 @@ final class Ui {
     }
 
     static void setScreen(Minecraft mc, Screen screen) {
+        // 1.4.1: use Minecraft.setScreen(Screen) by its exact name. The old code took the FIRST method whose name merely contained "screen",
+        // and in 26.2 that can be a different one (a crash report shows FriendsOverlayScreen being opened instead of the menu).
         for (Class<?> c = mc.getClass(); c != null; c = c.getSuperclass()) {
             for (Method m : c.getDeclaredMethods()) {
-                if (m.getParameterCount() == 1
-                    && m.getParameterTypes()[0].isAssignableFrom(Screen.class)
-                    && m.getName().toLowerCase().contains("screen")
-                    && !m.getName().toLowerCase().startsWith("get")) {
+                if (m.getName().equals("setScreen") && m.getParameterCount() == 1 && m.getParameterTypes()[0] == Screen.class) {
                     try {
                         m.setAccessible(true);
                         m.invoke(mc, screen);
                         return;
                     } catch (ReflectiveOperationException | RuntimeException e) {
-                        PvpLog.info("menu: screen method failed: " + e);
+                        PvpLog.info("menu: setScreen failed: " + e);
+                        return;
                     }
                 }
             }
         }
-        PvpLog.info("menu: could not find a screen method");
+        PvpLog.info("menu: Minecraft.setScreen(Screen) not found");
     }
 }

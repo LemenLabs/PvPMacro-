@@ -62,7 +62,6 @@ public class Config {
     public java.util.Map<String, Boolean> macroEnabled = new java.util.HashMap<>(); // menu: macro id -> on/off (missing = on)
 
     // ---- added in 1.2.0 ----
-    public int riptideArmTicks = 100;            // riptide mace: after pressing the key, how long to wait for a riptide to start (100 = 5 seconds)
 
 
     // ---- added in 1.2.1 / Bow Boost ----
@@ -127,7 +126,6 @@ public class Config {
         if (instance.manualElytraMace) instance.elytraMaceMode = "chestplate";
         else if ("chestplate".equalsIgnoreCase(instance.elytraMaceMode)) instance.manualElytraMace = true;
         else instance.elytraMaceMode = "packet";
-        instance.riptideArmTicks = Math.max(5, Math.min(600, instance.riptideArmTicks == 0 ? 100 : instance.riptideArmTicks));
         instance.elytraManualGapTicks = Math.max(0, Math.min(5, instance.elytraManualGapTicks));
         instance.expoGapTicks = Math.max(0, instance.expoGapTicks);
         instance.pearlCatchDelayTicks = Math.max(0, instance.pearlCatchDelayTicks);

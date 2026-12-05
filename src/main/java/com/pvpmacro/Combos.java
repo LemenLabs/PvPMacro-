@@ -29,53 +29,77 @@ public final class Combos {
                 && mc.player.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA);
     }
 
-    /** Axe swap + click on one tick, mace swap + click on the next tick (stunSlamGapTicks adds extra ticks between). While gliding: with the glide exit/resume. */
+    /** True when the General toggle "Manual Elytra Mace" is on (the old elytraMaceMode "chestplate"/"manual" values mean the same). */
+    private static boolean manualElytra() {
+        return c().manualElytraMace || "chestplate".equalsIgnoreCase(c().elytraMaceMode) || "manual".equalsIgnoreCase(c().elytraMaceMode);
+    }
+
+    /**
+     * 1.4.1: the start of a mace hit while gliding. Manual Elytra Mace ON: take the elytra off by swapping the chest slot to a chestplate
+     * and wait the one tick the server needs to drop the glide flag. OFF: the glide-exit packet (flightMaceMacros).
+     */
+    private static void glideOpen(java.util.List<Step> steps, GlideMemo glide, boolean fly) {
+        if (!fly) return;
+        if (manualElytra()) { steps.add(manualGlideOff()); steps.add(waitTicks(() -> 1 + c().elytraManualGapTicks)); }
+        else steps.add(exitGlide(glide));
+    }
+
+    /** The end of it: elytra back on and flying again (verified and retried, see Steps.manualGlideOn), or the glide-resume packet. */
+    private static void glideClose(java.util.List<Step> steps, GlideMemo glide, boolean fly) {
+        if (!fly) return;
+        if (manualElytra()) steps.addAll(manualGlideOn());
+        else steps.add(resumeGlide(glide));
+    }
+
+    /** Axe swap + click on one tick, mace swap + click on the next tick (stunSlamGapTicks adds extra ticks between). While gliding: with the glide exit/resume (or Manual Elytra Mace if it is on). */
     public static List<Step> stunSlam() {
         boolean fly = flying();
         GlideMemo glide = new GlideMemo();
         java.util.ArrayList<Step> steps = new java.util.ArrayList<>();
+        if (fly && manualElytra()) glideOpen(steps, glide, true);   // manual: chestplate on first, so its tick passes before the axe hit
         steps.add(slot("axe", AXE));
-        if (fly) steps.add(exitGlide(glide));
+        if (fly && !manualElytra()) glideOpen(steps, glide, true);  // packet: leave the glide right before the first hit
         steps.add(attack());
         steps.add(waitTicks(() -> 1 + c().stunSlamGapTicks));
         steps.add(slot("mace", MACE));
         steps.add(attack());
-        if (fly) steps.add(resumeGlide(glide));
+        glideClose(steps, glide, fly);
         return steps;
     }
 
     /**
      * Attribute swap: sword hit damage, Density mace enchants.
-     * CHANGED: now follows the same order as the Attribute Swap mod: hold the base weapon (sword), then in ONE tick
-     * select the enchant weapon (mace) -> attack -> select the base weapon again. The old order was
-     * sword -> attack -> mace, which hit with the sword and only picked the mace up afterwards.
+     * Same order as the Attribute Swap mod: hold the base weapon (sword), then in ONE tick select the enchant weapon (mace) -> attack ->
+     * select the base weapon again. While gliding with Manual Elytra Mace on, the elytra comes off first and goes back on afterwards.
      */
     public static List<Step> swordSwap() {
         Steps.SlotMemo base = new Steps.SlotMemo();
         boolean fly = flying();
         GlideMemo glide = new GlideMemo();
         java.util.ArrayList<Step> steps = new java.util.ArrayList<>();
+        if (fly && manualElytra()) glideOpen(steps, glide, true);
         steps.add(baseSlot("sword", base, () -> c().attributeSettleTicks, SWORD));
-        if (fly) steps.add(exitGlide(glide));
+        if (fly && !manualElytra()) glideOpen(steps, glide, true);
         steps.add(slot("mace", withEnchant(MACE, Enchantments.DENSITY), MACE));
         steps.add(attack());
         steps.add(backToBase(base));
-        if (fly) steps.add(resumeGlide(glide));
+        glideClose(steps, glide, fly);
         return steps;
     }
 
-    /** Attribute swap: sword hit that applies the Breach mace's armour bypass. CHANGED: same order fix as swordSwap. */
+    /** Attribute swap: sword hit that applies the Breach mace's armour bypass. Same order and the same glide handling as swordSwap. */
     public static List<Step> breachSwap() {
         Steps.SlotMemo base = new Steps.SlotMemo();
         boolean fly = flying();
         GlideMemo glide = new GlideMemo();
         java.util.ArrayList<Step> steps = new java.util.ArrayList<>();
+        if (fly && manualElytra()) glideOpen(steps, glide, true);
         steps.add(baseSlot("sword", base, () -> c().attributeSettleTicks, SWORD));
-        if (fly) steps.add(exitGlide(glide));
+        if (fly && !manualElytra()) glideOpen(steps, glide, true);
         steps.add(slot("Breach mace", withEnchant(MACE, Enchantments.BREACH)));
         steps.add(attack());
         steps.add(backToBase(base));
-        if (fly) steps.add(resumeGlide(glide));
+        glideClose(steps, glide, fly);
         return steps;
     }
 
@@ -105,13 +129,13 @@ public final class Combos {
     }
 
     /**
-     * Riptide Mace: remember current hotbar slot, swap to mace, hit, swap back.
-     * Does not require a trident (or any other item) — only a mace in the hotbar.
+     * Riptide Mace (1.4.1): exactly one swap. Remember the selected item, swap to the mace, hit what is under the crosshair, swap back.
+     * All on one tick, so the mace is the held item for the hit and the selected item is held again right after. No trident (or any other
+     * item) is looked for, only a mace in the hotbar.
      */
     public static List<Step> riptideMace() {
-        // The player starts the Riptide spin with their own trident/water setup; this macro only needs to swap to the mace
-        // when the spin collides. No trident is searched for or required in the hotbar.
-        return List.of(riptideHitSwap(MACE, () -> c().riptideArmTicks));
+        Steps.SlotMemo selected = new Steps.SlotMemo();
+        return List.of(rememberSelected(selected), slot("mace", MACE), attack(), backToBase(selected));
     }
 
     /**
@@ -123,18 +147,17 @@ public final class Combos {
         if (!mc.player.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA)) {
             return List.of(abortWith("PvP Macro: elytra mace needs the elytra equipped"));
         }
-        if (c().manualElytraMace || "chestplate".equalsIgnoreCase(c().elytraMaceMode)
-                || "manual".equalsIgnoreCase(c().elytraMaceMode)) {
-            // 1.4.0 quick manual sequence. Tick 1: chestplate on (so the glide flag drops). Next tick (gap 0 = the very next tick,
-            // the minimum the server needs to tick the glide flag off): mace, hit, elytra back on and the glide restart ALL in the same tick,
-            // nothing waits after the hit. Packets of one tick reach the server in order, so the hit lands while the chestplate is still worn.
-            return List.of(
-                    equipChestItem("chestplate", chestplate()),
-                    waitTicks(() -> 1 + c().elytraManualGapTicks),
-                    slot("mace", MACE), attack(),
-                    equipChestItem("elytra", item(Items.ELYTRA)),
-                    startFallFlying()
-            );
+        if (manualElytra()) {
+            // Quick manual sequence. Tick 1: chestplate on (the glide flag drops). Next tick (gap 0 = the very next tick, the least the server
+            // needs): mace, hit, then the elytra goes back on and the glide restarts. A miss changes nothing: the elytra ALWAYS goes back
+            // on, even if a step fails or there is nothing to hit (Steps.manualGlideOn, plus the runner's recovery when a macro is aborted).
+            java.util.ArrayList<Step> steps = new java.util.ArrayList<>();
+            steps.add(manualGlideOff());
+            steps.add(waitTicks(() -> 1 + c().elytraManualGapTicks));
+            steps.add(slot("mace", MACE));
+            steps.add(attack());
+            steps.addAll(manualGlideOn());
+            return steps;
         }
         if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("elytramaceattack")) {
             PvpLog.info("WARNING: the Elytra Mace Attack mod is installed; if its toggle is ON it also sends glide packets "

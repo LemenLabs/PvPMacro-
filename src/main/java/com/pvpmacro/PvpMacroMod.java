@@ -27,7 +27,6 @@ public class PvpMacroMod implements ClientModInitializer {
     private KeyMapping restockKey;
     private KeyMapping menuKey;
     private KeyMapping presetKey;
-    private KeyMapping autoToolKey;
     private final List<String> ids = new ArrayList<>();
     private KeyMapping.Category category;
     private int glideTicks = 0;
@@ -53,13 +52,11 @@ public class PvpMacroMod implements ClientModInitializer {
         add("expo",         "Xbow Cart",    GLFW.GLFW_KEY_V, (mc, key) -> Combos.expo());
         add("pearl_catch",  "Pearl Catch",  GLFW.GLFW_KEY_J, (mc, key) -> Combos.pearlCatch());
         add("riptide_mace", "Riptide Mace", GLFW.GLFW_KEY_K, (mc, key) -> Combos.riptideMace());
-        add("spear_mace", "Spear Mace", GLFW.GLFW_KEY_L, (mc, key) -> Combos.spearMace());
         cancelKey = KeyBinds.register("cancel", "Cancel Macro", GLFW.GLFW_KEY_BACKSPACE, category);
 
         // Auto totem toggle and restock toggle: unbound by default (bind them in the menu's Keybinds tab or in Controls). Menu key: Right Shift.
         autoTotemKey = KeyBinds.register("auto_totem", "Auto Totem", GLFW.GLFW_KEY_UNKNOWN, category);
         restockKey = KeyBinds.register("restock", "Restock", GLFW.GLFW_KEY_UNKNOWN, category);
-        autoToolKey = KeyBinds.register("auto_tool", "Auto Tool", GLFW.GLFW_KEY_UNKNOWN, category);
         presetKey = KeyBinds.register("preset_cycle", "Next Preset", GLFW.GLFW_KEY_UNKNOWN, category);
         menuKey = KeyBinds.register("open_menu", "Open Menu", GLFW.GLFW_KEY_RIGHT_SHIFT, category);
 
@@ -80,7 +77,6 @@ public class PvpMacroMod implements ClientModInitializer {
         Diagnostics.runOnce(mc);
         runner.tick(mc);
         if (autoTotemKey.consumeClick()) AutoTotem.toggle(mc);
-        if (autoToolKey.consumeClick()) AutoToolSwitch.toggle(mc);
         if (presetKey.consumeClick()) {
             if (runner.running()) Steps.msg(mc, "PvP Macro: finish the running macro before switching presets");
             else Steps.msg(mc, "PvP Macro: " + KeyBinds.cyclePreset(mc));
@@ -89,7 +85,6 @@ public class PvpMacroMod implements ClientModInitializer {
         AutoTotem.tick(mc, busy);
         if (restockKey.consumeClick()) Restock.toggle(mc);
         Restock.tick(mc, busy);
-        AutoToolSwitch.tick(mc, runner.running());
         if (menuKey.consumeClick() && !AutoTotem.screenOpen(mc)) Ui.setScreen(mc, new MenuScreen());
         MenuScreen.tickFallback(mc);
 

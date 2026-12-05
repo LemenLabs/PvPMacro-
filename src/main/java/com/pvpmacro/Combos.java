@@ -83,10 +83,10 @@ public final class Combos {
      * Lunge swap (1.2.0: held key). Attribute swap like Sword Swap: select the wind charge (food if configured / no wind charge) as the
      * base item, then in ONE tick swap to the Lunge spear, click, and swap back to the base item. NEW: the base item then STAYS selected
      * for as long as the activation key is held (holdBase), instead of the old previous-slot restore right after the click. When the key
-     * is released (or lungeHoldMaxTicks after the attack, or a screen opens, or you pick another slot yourself) the macro ends and the
+     * is released (or after a 60 second safety limit, or a screen opens, or you pick another slot yourself) the macro ends and the
      * runner puts the item you started with back. A quick tap therefore behaves like the old single attack: swap, click, swap back, restore.
      * If the wind charge is not already held it is selected and the macro waits lungeSwitchWaitTicks (default 3) so the server really
-     * has it in hand before the spear swap. After the hit, it stays selected for exactly 10 ticks. (If the game's startAttack() cannot be called, the click is queued and the swap back
+     * has it in hand before the spear swap. After the hit there is NO fixed hold any more (1.4.0): the item stays selected only while the key is held. (If the game's startAttack() cannot be called, the click is queued and the swap back
      * happens on the next tick; see Steps.clickAttack.)
      *
      * @param keyDown true while the activation key is physically held
@@ -101,7 +101,7 @@ public final class Combos {
                        slot("spear", withEnchant(SPEAR, Enchantments.LUNGE), SPEAR), clickAttack(),
                        waitTicks(() -> c().lungeClickWaitTicks),
                        backToBase(base),
-                       holdBase(keyDown, base, () -> c().lungeMinHoldTicks, () -> c().lungeHoldMaxTicks));
+                       holdBase(keyDown, base, () -> 0, () -> Steps.HOLD_HARD_CAP_TICKS));
     }
 
     /**
@@ -112,19 +112,6 @@ public final class Combos {
         // The player starts the Riptide spin with their own trident/water setup; this macro only needs to swap to the mace
         // when the spin collides. No trident is searched for or required in the hotbar.
         return List.of(riptideHitSwap(MACE, () -> c().riptideArmTicks));
-    }
-
-    /** Spear Mace: spear hit first, then a mace hit on the following server tick. */
-    public static List<Step> spearMace() {
-        Steps.SlotMemo base = new Steps.SlotMemo();
-        return List.of(
-                baseSlot("spear", base, () -> c().attributeSettleTicks, SPEAR),
-                attack(),
-                waitTicks(() -> 1),
-                slot("mace", MACE),
-                attack(),
-                backToBase(base)
-        );
     }
 
     /**
@@ -138,16 +125,14 @@ public final class Combos {
         }
         if (c().manualElytraMace || "chestplate".equalsIgnoreCase(c().elytraMaceMode)
                 || "manual".equalsIgnoreCase(c().elytraMaceMode)) {
-            // Manual Rocket-Mace-style equipment sequence: unequip the Elytra, equip a chestplate,
-            // strike with the mace, restore the Elytra, then use vanilla's normal glide-start gate.
-            // The two equipment swaps use inventory clicks (not the packet glide-toggle exploit).
+            // 1.4.0 quick manual sequence. Tick 1: chestplate on (so the glide flag drops). Next tick (gap 0 = the very next tick,
+            // the minimum the server needs to tick the glide flag off): mace, hit, elytra back on and the glide restart ALL in the same tick,
+            // nothing waits after the hit. Packets of one tick reach the server in order, so the hit lands while the chestplate is still worn.
             return List.of(
                     equipChestItem("chestplate", chestplate()),
-                    waitTicks(() -> 2),
+                    waitTicks(() -> 1 + c().elytraManualGapTicks),
                     slot("mace", MACE), attack(),
-                    waitTicks(() -> 1),
                     equipChestItem("elytra", item(Items.ELYTRA)),
-                    waitTicks(() -> 2),
                     startFallFlying()
             );
         }

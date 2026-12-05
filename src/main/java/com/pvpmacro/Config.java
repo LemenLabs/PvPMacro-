@@ -6,7 +6,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** Saved to config/pvpmacro.json. Edit and restart (or rejoin) to apply. Keybinds are NOT stored here: see KeyBinds / PresetStore. */
+/** Saved to config/pvpmacro.json. Edit and restart (or rejoin) to apply. Keybinds are NOT stored here: see KeyBinds / KeybindPresetManager. */
 public class Config {
     public boolean restoreSlot = true;           // go back to the slot you started on after a combo
     public int bowMinChargeTicks = 5;            // insta cart: ticks the bow is drawn before release (was 3, too short to fire reliably)
@@ -31,6 +31,7 @@ public class Config {
 
     // ---- added in 1.0.4 ----
     public String elytraMaceMode = "packet";    // legacy compatibility; kept in sync with manualElytraMace
+    public int elytraManualGapTicks = 0;         // manual elytra mace: EXTRA ticks between the chestplate swap and the mace hit (0 = the very next tick, the fastest)
     public boolean manualElytraMace = false;     // General toggle: ON = manual chest-equipment sequence; OFF = packet glide-toggle method
 
     // ---- added in 1.0.5 ----
@@ -61,14 +62,8 @@ public class Config {
     public java.util.Map<String, Boolean> macroEnabled = new java.util.HashMap<>(); // menu: macro id -> on/off (missing = on)
 
     // ---- added in 1.2.0 ----
-    public int lungeMinHoldTicks = 10;           // fixed 10-tick wind-charge hold after the lunge hit
     public int riptideArmTicks = 100;            // riptide mace: after pressing the key, how long to wait for a riptide to start (100 = 5 seconds)
 
-    // ---- added in 1.2.1 ----
-    public boolean autoToolEnabled = false;      // auto tool on/off (also toggled by its key or the menu)
-    public int autoToolReturnTicks = 5;          // auto tool: ticks after you stop mining before the previous slot comes back
-
-    public int lungeHoldMaxTicks = 10;           // fixed 10-tick wind-charge hold after the lunge hit
 
     // ---- added in 1.2.1 / Bow Boost ----
     public String bowBoostMode = "auto";         // "auto" = macro sprints, jumps, waits for the top of the jump, looks up, shoots, restores; "manual" = you jump and press the key at the top
@@ -119,6 +114,7 @@ public class Config {
         if (instance.restockIgnore == null) instance.restockIgnore = new java.util.ArrayList<>();
         if (instance.macroEnabled == null) instance.macroEnabled = new java.util.HashMap<>();
         instance.macroEnabled.remove("bow_boost");
+        instance.macroEnabled.remove("spear_mace");
         if (instance.pearlCatchMode == null || !instance.pearlCatchMode.equalsIgnoreCase("straight")) instance.pearlCatchMode = "aim";
         instance.pearlFindTicks = Math.max(1, instance.pearlFindTicks);
         instance.chainQueueSize = Math.max(0, instance.chainQueueSize);
@@ -126,15 +122,13 @@ public class Config {
         instance.autoTotemDelayTicks = Math.max(0, instance.autoTotemDelayTicks);
         instance.lungeSwitchWaitTicks = Math.max(0, instance.lungeSwitchWaitTicks);
         instance.lungeClickWaitTicks = Math.max(0, instance.lungeClickWaitTicks);
-        instance.lungeHoldMaxTicks = 10;
         instance.attributeSettleTicks = Math.max(0, instance.attributeSettleTicks);
-        instance.lungeMinHoldTicks = 10;
         // keep mode string in sync with the General toggle
         if (instance.manualElytraMace) instance.elytraMaceMode = "chestplate";
         else if ("chestplate".equalsIgnoreCase(instance.elytraMaceMode)) instance.manualElytraMace = true;
         else instance.elytraMaceMode = "packet";
         instance.riptideArmTicks = Math.max(5, Math.min(600, instance.riptideArmTicks == 0 ? 100 : instance.riptideArmTicks));
-        instance.autoToolReturnTicks = Math.max(0, Math.min(40, instance.autoToolReturnTicks));
+        instance.elytraManualGapTicks = Math.max(0, Math.min(5, instance.elytraManualGapTicks));
         instance.expoGapTicks = Math.max(0, instance.expoGapTicks);
         instance.pearlCatchDelayTicks = Math.max(0, instance.pearlCatchDelayTicks);
         if (instance.elytraMaceMode == null || !instance.elytraMaceMode.equalsIgnoreCase("chestplate")) instance.elytraMaceMode = "packet";

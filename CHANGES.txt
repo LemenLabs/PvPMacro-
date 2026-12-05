@@ -1,0 +1,20 @@
+PvPMacro 1.3.0 -> 1.4.0 changes (replace/add these files, DELETE the three listed below)
+
+DELETE from src/main/java/com/pvpmacro/:
+  AutoToolSwitch.java   (Auto Tool removed)
+  PresetStore.java      (replaced by KeybindPresetManager)
+  KeybindPanel.java     (its job is now inside MenuScreen)
+
+ADD:      KeybindPresetManager.java
+REPLACE:  Combos, Config, KeyBinds, MenuScreen, Ui, PvpMacroMod, assets/pvpmacro/lang/en_us.json
+
+1. Manual Elytra Mace: chestplate on, then on the very next tick: mace, hit, elytra back on and glide restart all in ONE tick (no waits after the hit).
+   New config elytraManualGapTicks (menu: Timing > "Elytra mace gap (manual)", default 0). Raise it only if the hit lands without the smash bonus.
+2. Lunge Swap: the forced 10-tick wind charge hold is gone (lungeMinHoldTicks/lungeHoldMaxTicks removed). It now stays selected only while you hold the key.
+3. Spear Mace removed (macro, key, menu toggle, lang).  4. Auto Tool removed (class, key, menu toggles, config fields).
+5. Keybinds tab: rows of [action name] [key button] [Reset]. Click the key button -> "> KEY <" in yellow; press a key or mouse button to bind, Esc unbinds
+   (screen stays open). Red = the key is also used by another keybind in options.keyMappings. Reset is greyed out at the default. Every change runs
+   KeyMapping.resetMapping() + options.save().
+6. Presets tab: name box + "Add New Preset" on top (Enter also adds), saved presets below (Apply / Overwrite / Delete), mouse wheel or Prev/Next pages.
+   Empty and duplicate names are refused (use the row's Overwrite). Stored with Gson in config/pvpmacro_presets.json. Built-in layouts are gone;
+   presets saved with 1.3.0 are kept. The "Next Preset" key cycles through your saved presets.

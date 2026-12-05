@@ -129,6 +129,14 @@ final class Ui {
         }
     }
 
+    static void setLabel(Object widget, Component text) {
+        try {
+            Reflect.invoke(widget, "setMessage", text);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            PvpLog.info("menu: setMessage failed: " + e);
+        }
+    }
+
     static void setActive(Object widget, boolean active) {
         try {
             widget.getClass().getField("active").setBoolean(widget, active);

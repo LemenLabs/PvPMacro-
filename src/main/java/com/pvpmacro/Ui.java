@@ -145,23 +145,12 @@ final class Ui {
         }
     }
 
+    /**
+     * 26.2 moved screen handling to Minecraft.gui: Gui.setScreen(Screen) / Gui.screen() (confirmed from other mods' bytecode).
+     * The old code searched Minecraft for any method with "screen" in its name, which found nothing useful or the wrong one
+     * (a crash report showed the Friends overlay being opened instead of the menu).
+     */
     static void setScreen(Minecraft mc, Screen screen) {
-        // 1.4.1: use Minecraft.setScreen(Screen) by its exact name. The old code took the FIRST method whose name merely contained "screen",
-        // and in 26.2 that can be a different one (a crash report shows FriendsOverlayScreen being opened instead of the menu).
-        for (Class<?> c = mc.getClass(); c != null; c = c.getSuperclass()) {
-            for (Method m : c.getDeclaredMethods()) {
-                if (m.getName().equals("setScreen") && m.getParameterCount() == 1 && m.getParameterTypes()[0] == Screen.class) {
-                    try {
-                        m.setAccessible(true);
-                        m.invoke(mc, screen);
-                        return;
-                    } catch (ReflectiveOperationException | RuntimeException e) {
-                        PvpLog.info("menu: setScreen failed: " + e);
-                        return;
-                    }
-                }
-            }
-        }
-        PvpLog.info("menu: Minecraft.setScreen(Screen) not found");
+        mc.gui.setScreen(screen);
     }
 }

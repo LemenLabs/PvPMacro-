@@ -56,7 +56,7 @@ public class MenuScreen extends Screen {
     static void tickFallback(Minecraft mc) {
         if (current == null) return;
         Object shown;
-        try { shown = Reflect.field(mc, "screen"); } catch (ReflectiveOperationException e) { shown = null; }
+        shown = mc.gui.screen();
         if (shown != current) { current = null; return; }
         if (!current.built && ++current.age > 2) current.build();
     }

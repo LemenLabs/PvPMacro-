@@ -66,7 +66,7 @@ final class AutoTotem {
     }
 
     static boolean screenOpen(Minecraft mc) {
-        try { return Reflect.field(mc, "screen") != null; } catch (ReflectiveOperationException e) { return false; }
+        return mc.gui.screen() != null;   // 26.2: the open screen lives on Minecraft.gui (Gui.screen()), not on Minecraft
     }
 
     /** Inventory index 0-8 = hotbar, 9-35 = main inventory. The hotbar is searched first. */

@@ -180,7 +180,7 @@ public final class Steps {
 
     /** True between 'chestplate put on' and 'elytra put back' of a Manual Elytra Mace. MacroRunner uses it to put the elytra back on if the macro stops early. */
     static boolean elytraPending = false;
-    public static Step armElytraRestore() { return mc -> { elytraPending = true; return 0; }; }
+    public static Step armElytraRestore() { return mc -> { elytraPending = true; armTime = mc.level.getGameTime(); return 0; }; }
     public static Step elytraRestored() { return mc -> { elytraPending = false; return 0; }; }
 
     /** Called by MacroRunner whenever a macro ends (finished, aborted or cancelled): if the chestplate is still on, put the elytra back (and resume gliding if airborne). */
@@ -603,7 +603,7 @@ public final class Steps {
      */
     public static Step startFallFlying() {
         return new Step() {
-            int tries = 0;
+            int tries = 0, waited = 0;
             @Override public int run(Minecraft mc) {
                 if (mc.player == null || mc.getConnection() == null) {
                     PvpLog.info("startFallFlying skipped: no player or connection");
@@ -614,31 +614,40 @@ public final class Steps {
                     PvpLog.info("startFallFlying aborted: elytra is not equipped");
                     return Step.ABORT;
                 }
-                if (mc.player.isFallFlying()) { PvpLog.info("startFallFlying: gliding (after " + tries + " attempt(s))"); return 0; }
-                // 1.4.3: the glide start is retried on the next ticks (up to 6) while the client is still not gliding. One try right after the
-                // equipment swap was not always accepted. A retry is only sent while the client is NOT gliding, so it can never toggle a glide off.
-                if (tries >= 6) {
-                    msg(mc, "PvP Macro: could not resume gliding (you must be airborne)");
-                    PvpLog.info("startFallFlying gave up after " + tries + " attempts");
-                    return Step.ABORT;
+                if (tries > 0) {                                   // after a send: wait for the server's answer (it reaches the client a tick or two later)
+                    if (mc.player.isFallFlying()) { PvpLog.info("startFallFlying: gliding again (" + tries + " command(s) sent)"); return 0; }
+                    if (++waited < 4) return Step.REPEAT;
+                    if (tries >= 2) {
+                        msg(mc, "PvP Macro: could not resume gliding");
+                        PvpLog.info("startFallFlying gave up after " + tries + " commands");
+                        return Step.ABORT;
+                    }
+                    waited = 0;
                 }
+                boolean ground = false;
+                try { ground = Boolean.TRUE.equals(Reflect.invokeAny(mc.player, new String[]{"onGround", "isOnGround"})); }
+                catch (ReflectiveOperationException e) { /* assume airborne */ }
+                if (ground) {
+                    PvpLog.info("startFallFlying: you are on the ground, nothing to start");
+                    return 0;
+                }
+                // 1.4.5: send the command WITHOUT looking at the client's own glide flag. The flag is only updated when the server's answer arrives, so
+                // right after the chestplate swap it can still say "gliding" while the server already stopped the glide. The old check saw that and
+                // never sent the command. The macros only call this after they took the elytra off, so the server is not gliding at this point.
+                mc.getConnection().send(new ServerboundPlayerCommandPacket(mc.player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
                 tries++;
-                boolean canStart;
-                try { canStart = Boolean.TRUE.equals(Reflect.invokeAny(mc.player, new String[]{"tryToStartFallFlying"})); }
-                catch (ReflectiveOperationException e) {
-                    PvpLog.info("startFallFlying: vanilla glide precondition could not be checked: " + e);
-                    return Step.ABORT;
-                }
-                if (canStart) {
-                    mc.getConnection().send(new ServerboundPlayerCommandPacket(
-                            mc.player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
-                    PvpLog.info("startFallFlying: sent the glide-start command (attempt " + tries + ")");
-                } else {
-                    PvpLog.info("startFallFlying: vanilla says not yet (attempt " + tries + ")");
-                }
+                PvpLog.info("startFallFlying: sent the glide-start command (" + tries + ")");
                 return Step.REPEAT;
             }
         };
+    }
+
+    /** Game time (in ticks) when the chestplate went on; waitSinceArm() measures from here. */
+    private static long armTime = 0;
+
+    /** Waits (one tick at a time) until 1 + gapTicks game ticks have passed since the chestplate went on. No wait if they already have. */
+    public static Step waitSinceArm(java.util.function.IntSupplier gapTicks) {
+        return mc -> mc.level.getGameTime() >= armTime + 1 + Math.max(0, gapTicks.getAsInt()) ? 0 : Step.REPEAT;
     }
 
     /** NEW. Second START_FALL_FLYING, same tick, after the hit: the server starts the glide again (needs an airborne player in an elytra). */

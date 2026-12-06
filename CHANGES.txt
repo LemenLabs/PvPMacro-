@@ -32,3 +32,8 @@ REPLACE:  Combos, Config, KeyBinds, MenuScreen, Ui, PvpMacroMod, assets/pvpmacro
 
 1.4.4
 - Spear>Mace Swap: the spear hit now uses its own reach (crosshair entity, otherwise a ray cast up to spearReachBlocks = 4.5 in config/pvpmacro.json). Before, the crosshair target was picked with the old item reach, so far targets were skipped.
+
+1.4.5
+- ROOT CAUSE of "does not start flying": the glide-start step trusted the client glide flag, which is only updated when the server answers, so right after the chestplate swap it still said "gliding" and no command was sent. It now always sends START_FALL_FLYING (the macros only call it after taking the elytra off), waits for the server to confirm, and re-sends once if needed.
+- Other mace macros (Stun Slam, Sword Swap, Breach Swap) with Manual Elytra Mace: the chestplate now goes on in the FIRST tick together with the first weapon switch, and the hit follows as soon as one game tick has passed (no stacked waits).
+- Spear>Mace Swap uses the game own left click (startAttack, the same as Lunge Swap uses) so the spear stab registers.

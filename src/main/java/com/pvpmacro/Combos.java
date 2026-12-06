@@ -27,15 +27,18 @@ public final class Combos {
         return c().manualElytraMace || "chestplate".equalsIgnoreCase(c().elytraMaceMode) || "manual".equalsIgnoreCase(c().elytraMaceMode);
     }
 
-    /** Before the first mace-related hit while gliding: Manual Elytra Mace ON = chestplate on (and wait the gap), OFF = packet glide exit. */
-    private static void leaveGlide(java.util.List<Step> steps, GlideMemo glide) {
+    /** Gliding + Manual Elytra Mace ON: the chestplate goes on FIRST, together with the first slot switch of the macro (same tick), so the server has ticked the glide off by the time of the hit. */
+    private static void beginGlideLeave(java.util.List<Step> steps) {
         if (manualMode()) {
             steps.add(equipChestItem("chestplate", chestplate()));
             steps.add(armElytraRestore());
-            steps.add(waitTicks(() -> 1 + c().elytraManualGapTicks));
-        } else {
-            steps.add(exitGlide(glide));
         }
+    }
+
+    /** Right before the first hit: manual = wait until a tick has passed since the chestplate went on (usually already true), otherwise the packet glide exit. */
+    private static void finishGlideLeave(java.util.List<Step> steps, GlideMemo glide) {
+        if (manualMode()) steps.add(waitSinceArm(() -> c().elytraManualGapTicks));
+        else steps.add(exitGlide(glide));
     }
 
     /** After the last hit: elytra back on and glide restarted in the same tick (manual), or the packet resume. */
@@ -60,8 +63,9 @@ public final class Combos {
         boolean fly = flying();
         GlideMemo glide = new GlideMemo();
         java.util.ArrayList<Step> steps = new java.util.ArrayList<>();
+        if (fly) beginGlideLeave(steps);
         steps.add(slot("axe", AXE));
-        if (fly) leaveGlide(steps, glide);
+        if (fly) finishGlideLeave(steps, glide);
         steps.add(attack());
         steps.add(waitTicks(() -> 1 + c().stunSlamGapTicks));
         steps.add(slot("mace", MACE));
@@ -81,8 +85,9 @@ public final class Combos {
         boolean fly = flying();
         GlideMemo glide = new GlideMemo();
         java.util.ArrayList<Step> steps = new java.util.ArrayList<>();
+        if (fly) beginGlideLeave(steps);
         steps.add(baseSlot("sword", base, () -> c().attributeSettleTicks, SWORD));
-        if (fly) leaveGlide(steps, glide);
+        if (fly) finishGlideLeave(steps, glide);
         steps.add(slot("mace", withEnchant(MACE, Enchantments.DENSITY), MACE));
         steps.add(attack());
         steps.add(backToBase(base));
@@ -96,8 +101,9 @@ public final class Combos {
         boolean fly = flying();
         GlideMemo glide = new GlideMemo();
         java.util.ArrayList<Step> steps = new java.util.ArrayList<>();
+        if (fly) beginGlideLeave(steps);
         steps.add(baseSlot("sword", base, () -> c().attributeSettleTicks, SWORD));
-        if (fly) leaveGlide(steps, glide);
+        if (fly) finishGlideLeave(steps, glide);
         steps.add(slot("Breach mace", withEnchant(MACE, Enchantments.BREACH)));
         steps.add(attack());
         steps.add(backToBase(base));
@@ -144,7 +150,7 @@ public final class Combos {
      * (so the server has it in hand), and only after that the runner restores the slot you started on.
      */
     public static List<Step> spearToMace() {
-        return List.of(slot("spear", SPEAR), attackReach(() -> c().spearReachBlocks), slot("mace", MACE), waitTicks(() -> 1), pause(0));
+        return List.of(slot("spear", SPEAR), clickAttack(), slot("mace", MACE), waitTicks(() -> 1), pause(0));
     }
 
     /**
@@ -164,7 +170,7 @@ public final class Combos {
             return List.of(
                     equipChestItem("chestplate", chestplate()),
                     armElytraRestore(),               // if the macro stops from here on (no mace, error, cancel) the runner puts the elytra back
-                    waitTicks(() -> 1 + c().elytraManualGapTicks),
+                    waitSinceArm(() -> c().elytraManualGapTicks),
                     slot("mace", MACE), attack(),
                     equipChestItem("elytra", item(Items.ELYTRA)),
                     elytraRestored(),

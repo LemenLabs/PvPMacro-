@@ -121,6 +121,8 @@ public class MenuScreen extends Screen {
                 r.add(ints("Lunge select wait", () -> c.lungeSwitchWaitTicks, v -> c.lungeSwitchWaitTicks = v, 0, 10, 1));
                 r.add(ints("Lunge click wait", () -> c.lungeClickWaitTicks, v -> c.lungeClickWaitTicks = v, 0, 5, 1));
                 r.add(ints("Elytra mace gap (manual)", () -> c.elytraManualGapTicks, v -> c.elytraManualGapTicks = v, 0, 5, 1));
+                r.add(ints("Riptide mace hold", () -> c.riptideHoldTicks, v -> c.riptideHoldTicks = v, 1, 10, 1));
+                r.add(ints("Riptide wait (ticks)", () -> c.riptideArmTicks, v -> c.riptideArmTicks = v, 5, 600, 5));
                 r.add(ints("Camera sync", () -> c.aimSyncTicks, v -> c.aimSyncTicks = v, 1, 10, 1));
                 r.add(ints("Xbow step gap", () -> c.expoGapTicks, v -> c.expoGapTicks = v, 0, 10, 1));
                 r.add(ints("Xbow fire distance", () -> c.expoAheadBlocks, v -> c.expoAheadBlocks = v, 1, 4, 1));
@@ -153,7 +155,7 @@ public class MenuScreen extends Screen {
                 r.add(ints("Queued key presses", () -> c.chainQueueSize, v -> c.chainQueueSize = v, 0, 5, 1));
                 r.add(toggle("Elytra guard", () -> c.elytraGuard, v -> c.elytraGuard = v));
                 r.add(toggle("Mace macros in flight", () -> c.flightMaceMacros, v -> c.flightMaceMacros = v));
-                r.add(toggle("Manual Elytra (all maces)", () -> c.manualElytraMace, v -> {
+                r.add(toggle("Manual Elytra Mace", () -> c.manualElytraMace, v -> {
                     c.manualElytraMace = v;
                     c.elytraMaceMode = v ? "chestplate" : "packet";
                 }));

@@ -178,6 +178,31 @@ public final class Steps {
         };
     }
 
+    /** True between 'chestplate put on' and 'elytra put back' of a Manual Elytra Mace. MacroRunner uses it to put the elytra back on if the macro stops early. */
+    static boolean elytraPending = false;
+    public static Step armElytraRestore() { return mc -> { elytraPending = true; return 0; }; }
+    public static Step elytraRestored() { return mc -> { elytraPending = false; return 0; }; }
+
+    /** Called by MacroRunner whenever a macro ends (finished, aborted or cancelled): if the chestplate is still on, put the elytra back (and resume gliding if airborne). */
+    static void restoreElytraIfPending(Minecraft mc) {
+        if (!elytraPending) return;
+        elytraPending = false;
+        try {
+            if (mc.player == null) return;
+            PvpLog.info("elytra mace: macro ended with the chestplate still on, putting the elytra back");
+            if (equipChestItem("elytra", s -> s.is(Items.ELYTRA)).run(mc) == Step.ABORT) {
+                msg(mc, "PvP Macro: could not put the elytra back on, do it by hand");
+                return;
+            }
+            boolean ground;
+            try { ground = Boolean.TRUE.equals(Reflect.invokeAny(mc.player, new String[]{"onGround", "isOnGround"})); }
+            catch (ReflectiveOperationException e) { ground = false; }
+            if (!ground) startFallFlying().run(mc);
+        } catch (RuntimeException e) {
+            PvpLog.info("elytra mace: restore failed: " + e);
+        }
+    }
+
     /** NEW. Remembers which hotbar slot the base-damage weapon of an attribute swap lives in. */
     public static final class SlotMemo { int slot = -1; }
 
@@ -245,57 +270,60 @@ public final class Steps {
         };
     }
 
-    // ---------- riptide mace (1.4.1) ----------
-    /** NEW (1.4.1). Remembers the hotbar slot that is selected right now (Riptide Mace swaps back to it). */
-    public static Step rememberSelected(SlotMemo memo) {
-        return mc -> { memo.slot = mc.player.getInventory().getSelectedSlot(); return 0; };
+    // ---------- riptide mace (1.2.0) ----------
+    private static boolean spinning(Minecraft mc) {
+        try { return Boolean.TRUE.equals(Reflect.invokeAny(mc.player, new String[]{"isAutoSpinAttack"})); }
+        catch (ReflectiveOperationException e) { throw new IllegalStateException("cannot read the riptide state: " + e, e); }
     }
 
-    // ---------- manual elytra swap that can never strand you without the elytra (1.4.1) ----------
-    /** True from the moment the elytra is taken off until it is verified back on. MacroRunner checks it when ANY macro ends. */
-    static boolean elytraPending = false;
-
-    /** Turns ABORT and exceptions of a step into "carry on": used for steps that must not stop the elytra coming back. */
-    static Step tolerant(Step inner) {
-        return mc -> {
-            try { int r = inner.run(mc); return r == Step.ABORT ? 0 : r; }
-            catch (RuntimeException e) { PvpLog.info("tolerant step failed: " + e); return 0; }
-        };
-    }
-
-    /** First half of the manual elytra swap: marks the elytra as "off" FIRST, then swaps the chest slot to a chestplate. */
-    public static Step manualGlideOff() {
-        Step swap = equipChestItem("chestplate", chestplate());
-        return mc -> {
-            if (!mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).is(Items.ELYTRA)) return swap.run(mc);
-            elytraPending = true;                 // set before the swap: even a half-failed swap gets repaired by the recovery
-            return swap.run(mc);
-        };
+    /** True when another living entity touches the player's body (the riptide spin hits whatever it runs into). */
+    private static boolean touchingEntity(Minecraft mc) throws ReflectiveOperationException {
+        double x = comp(mc.player, "x"), y = comp(mc.player, "y"), z = comp(mc.player, "z");
+        AABB box = new AABB(x - 1.1, y - 0.4, z - 1.1, x + 1.1, y + 2.2, z + 1.1);
+        for (net.minecraft.world.entity.LivingEntity e : mc.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box)) {
+            if (e != mc.player && e.isAlive()) return true;
+        }
+        return false;
     }
 
     /**
-     * Second half: put the elytra back on and restart the glide. Never aborts the macro (so it always completes), retries the
-     * equip on the next tick if the first attempt did not take, and clears elytraPending only when the elytra is verified worn.
-     * Two ticks later it checks again, because an equip the server rejected is rolled back after the client already showed it
-     * as worn; if so it equips and restarts the glide once more.
+     * NEW (1.2.0). Riptide Mace: waits (armTicks at most) for the riptide spin to start, then the moment the spin runs into an entity it selects
+     * the mace (attribute swap, NO click) and keeps it until the spin ends; the runner then restores your starting item.
+     * Aborts with a message if no spin starts in time or there is no mace in the hotbar.
      */
-    public static java.util.List<Step> manualGlideOn() {
-        final net.minecraft.world.entity.EquipmentSlot chest = net.minecraft.world.entity.EquipmentSlot.CHEST;
-        Step equip = tolerant(equipChestItem("elytra", item(Items.ELYTRA)));
-        Step verify = mc -> mc.player.getItemBySlot(chest).is(Items.ELYTRA) ? 0 : Step.NEXT_TICK;   // not on yet: next step is the retry
-        Step lateCheck = mc -> {
-            if (!mc.player.getItemBySlot(chest).is(Items.ELYTRA)) {
-                PvpLog.info("elytra: the server undid the equip, equipping again");
-                tolerant(equipChestItem("elytra", item(Items.ELYTRA))).run(mc);
-                if (mc.player.getItemBySlot(chest).is(Items.ELYTRA)) tolerant(startFallFlying()).run(mc);
+    public static Step riptideHitSwap(Predicate<ItemStack> mace, java.util.function.IntSupplier armTicks, java.util.function.IntSupplier holdTicks) {
+        return new Step() {
+            int ticks = 0, heldFor = 0;
+            boolean spun = false, swapped = false;
+            @Override public int run(Minecraft mc) {
+                try {
+                    if (swapped) {            // 1.4.2: the mace stays in hand only holdTicks ticks, then the runner swaps back to your item
+                        if (++heldFor >= Math.max(1, holdTicks.getAsInt())) { PvpLog.info("riptide: swapping back after " + heldFor + " tick(s)"); return 0; }
+                        return Step.HOLD;
+                    }
+                    if (ticks == 0 && findHotbar(mc, mace) < 0) { msg(mc, "PvP Macro: no mace in hotbar"); return Step.ABORT; }
+                    if (AutoTotem.screenOpen(mc)) return 0;
+                    boolean spin = spinning(mc);
+                    if (!spun) {
+                        if (spin) { spun = true; PvpLog.info("riptide: spin started after " + ticks + " tick(s)"); }
+                        else if (++ticks > armTicks.getAsInt()) { msg(mc, "PvP Macro: no riptide started, cancelled"); return Step.ABORT; }
+                        else return Step.HOLD;
+                    }
+                    if (!spin) { PvpLog.info("riptide: spin ended"); return 0; }
+                    if (!swapped && touchingEntity(mc)) {
+                        int m = findHotbar(mc, mace);
+                        if (m >= 0) { SlotSync.select(mc, m); swapped = true; PvpLog.info("riptide: hit, swapped to the mace (slot " + m + ")"); }
+                    }
+                    return ++ticks > HOLD_HARD_CAP_TICKS ? 0 : Step.HOLD;
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException("riptide mace failed: " + e, e);
+                }
             }
-            elytraPending = false;                // verified (or given up: the runner reports that case itself)
-            return 0;
         };
-        return java.util.List.of(equip, verify, tolerant(equipChestItem("elytra", item(Items.ELYTRA))),
-                                 tolerant(startFallFlying()), waitTicks(() -> 2), lateCheck);
     }
 
+    // ---------- actions ----------
+    /** Attack whatever entity is under the crosshair. */
     public static Step attack() {
         return mc -> {
             if (mc.hitResult instanceof EntityHitResult hit) {

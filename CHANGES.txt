@@ -18,3 +18,9 @@ REPLACE:  Combos, Config, KeyBinds, MenuScreen, Ui, PvpMacroMod, assets/pvpmacro
 6. Presets tab: name box + "Add New Preset" on top (Enter also adds), saved presets below (Apply / Overwrite / Delete), mouse wheel or Prev/Next pages.
    Empty and duplicate names are refused (use the row's Overwrite). Stored with Gson in config/pvpmacro_presets.json. Built-in layouts are gone;
    presets saved with 1.3.0 are kept. The "Next Preset" key cycles through your saved presets.
+
+1.4.2 (this round)
+- Manual Elytra Mace: the elytra is now ALWAYS put back. If the macro stops after the chestplate went on (no mace in hotbar, no target, error, cancel key), the runner re-equips the elytra and restarts the glide if you are airborne.
+- Stun Slam / Sword Swap / Breach Swap while gliding now use the same manual chestplate/elytra swap when "Manual Elytra Mace" is ON (packet glide exit/resume when OFF).
+- Riptide Mace: on the riptide hit it selects the mace, keeps it riptideHoldTicks (default 2, menu: Timing > Riptide mace hold) and swaps back to your item. It no longer holds the mace until the spin ends.
+- Menu opening fixed for 26.2 (Gui.setScreen / Gui.screen()): Ui.java, MenuScreen.java, AutoTotem.java.

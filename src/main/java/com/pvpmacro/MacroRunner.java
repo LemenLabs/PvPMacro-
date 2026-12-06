@@ -14,7 +14,6 @@ public class MacroRunner {
     private int index = 0, delay = 0, startSlot = 0;
     private int repeats = 0;                       // consecutive ticks the current step asked to run again
     private final ArrayDeque<Function<Minecraft, List<Step>>> pending = new ArrayDeque<>();
-    private boolean recovering = false;           // 1.4.1: the elytra recovery sequence is what is running right now
 
     public boolean running() { return steps != null; }
 
@@ -43,7 +42,6 @@ public class MacroRunner {
     /** Drops a running macro without touching the hotbar (used when the world is left). */
     public void reset() {
         steps = null;
-        recovering = false;
         Steps.elytraPending = false;
         pending.clear();
         Steps.skipSlotRestore = false;
@@ -95,20 +93,6 @@ public class MacroRunner {
     }
 
     private void finish(Minecraft mc, boolean aborted) {
-        // 1.4.1: the manual elytra swap takes the elytra off. However a macro ends (done, aborted, cancelled, an exception, a miss with
-        // nothing to hit), the elytra is put back first. It retries once and only then gives up with a message.
-        if (Steps.elytraPending) {
-            if (!recovering && mc.player != null && mc.gameMode != null) {
-                recovering = true;
-                PvpLog.info("macro ended while the elytra was still off: putting it back");
-                steps = new java.util.ArrayList<>(Steps.manualGlideOn());
-                index = 0; delay = 0; repeats = 0;
-                return;
-            }
-            if (Steps.elytraPending) Steps.msg(mc, "PvP Macro: could not put the elytra back on, equip it yourself");
-            Steps.elytraPending = false;
-        }
-        recovering = false;
         // Chain: a queued macro starts next; the hotbar is only restored after the LAST macro of the chain.
         if (!aborted && !pending.isEmpty()) {
             Function<Minecraft, List<Step>> next = pending.poll();
@@ -135,6 +119,7 @@ public class MacroRunner {
         }
         PvpLog.info("macro finished, restoring slot " + startSlot + " (restoreSlot=" + Config.get().restoreSlot + ")");
         try {
+            Steps.restoreElytraIfPending(mc);
             Steps.restoreLookIfPending(mc);
             // Synchronised restore: client slot AND server slot go back to where the macro started.
             // 1.2.0: skipped when the player already is on that slot (no pointless packet) or took over the hotbar themselves (Lunge hold).

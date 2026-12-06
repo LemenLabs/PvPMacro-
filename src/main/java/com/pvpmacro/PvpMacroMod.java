@@ -52,6 +52,7 @@ public class PvpMacroMod implements ClientModInitializer {
         add("expo",         "Xbow Cart",    GLFW.GLFW_KEY_V, (mc, key) -> Combos.expo());
         add("pearl_catch",  "Pearl Catch",  GLFW.GLFW_KEY_J, (mc, key) -> Combos.pearlCatch());
         add("riptide_mace", "Riptide Mace", GLFW.GLFW_KEY_K, (mc, key) -> Combos.riptideMace());
+        add("spear_mace", "Spear>Mace Swap", GLFW.GLFW_KEY_L, (mc, key) -> Combos.spearToMace());
         cancelKey = KeyBinds.register("cancel", "Cancel Macro", GLFW.GLFW_KEY_BACKSPACE, category);
 
         // Auto totem toggle and restock toggle: unbound by default (bind them in the menu's Keybinds tab or in Controls). Menu key: Right Shift.

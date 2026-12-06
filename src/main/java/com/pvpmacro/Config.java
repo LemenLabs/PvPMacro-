@@ -62,7 +62,6 @@ public class Config {
     public java.util.Map<String, Boolean> macroEnabled = new java.util.HashMap<>(); // menu: macro id -> on/off (missing = on)
 
     // ---- added in 1.2.0 ----
-    public int riptideHoldTicks = 2;             // riptide mace: ticks the mace stays selected after the hit, then it swaps back to your item
     public int riptideArmTicks = 100;            // riptide mace: after pressing the key, how long to wait for a riptide to start (100 = 5 seconds)
 
 
@@ -115,7 +114,6 @@ public class Config {
         if (instance.restockIgnore == null) instance.restockIgnore = new java.util.ArrayList<>();
         if (instance.macroEnabled == null) instance.macroEnabled = new java.util.HashMap<>();
         instance.macroEnabled.remove("bow_boost");
-        instance.macroEnabled.remove("spear_mace");
         if (instance.pearlCatchMode == null || !instance.pearlCatchMode.equalsIgnoreCase("straight")) instance.pearlCatchMode = "aim";
         instance.pearlFindTicks = Math.max(1, instance.pearlFindTicks);
         instance.chainQueueSize = Math.max(0, instance.chainQueueSize);
@@ -130,7 +128,6 @@ public class Config {
         else instance.elytraMaceMode = "packet";
         instance.riptideArmTicks = Math.max(5, Math.min(600, instance.riptideArmTicks == 0 ? 100 : instance.riptideArmTicks));
         instance.elytraManualGapTicks = Math.max(0, Math.min(5, instance.elytraManualGapTicks));
-        instance.riptideHoldTicks = instance.riptideHoldTicks <= 0 ? 2 : Math.min(20, instance.riptideHoldTicks);
         instance.expoGapTicks = Math.max(0, instance.expoGapTicks);
         instance.pearlCatchDelayTicks = Math.max(0, instance.pearlCatchDelayTicks);
         if (instance.elytraMaceMode == null || !instance.elytraMaceMode.equalsIgnoreCase("chestplate")) instance.elytraMaceMode = "packet";

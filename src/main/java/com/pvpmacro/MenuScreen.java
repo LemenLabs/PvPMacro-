@@ -113,7 +113,7 @@ public class MenuScreen extends Screen {
             case TAB_MACROS:  // Macros: on/off per macro (keys: Keybinds tab or Options > Controls)
                 macro(r, "stun_slam", "Stun Slam"); macro(r, "sword_swap", "Sword Swap"); macro(r, "breach_swap", "Breach Swap");
                 macro(r, "lunge_swap", "Lunge Swap"); macro(r, "elytra_mace", "Elytra Mace"); macro(r, "insta_cart", "Insta Cart");
-                macro(r, "expo", "Xbow Cart"); macro(r, "pearl_catch", "Pearl Catch"); macro(r, "riptide_mace", "Riptide Mace");
+                macro(r, "expo", "Xbow Cart"); macro(r, "pearl_catch", "Pearl Catch"); macro(r, "riptide_mace", "Riptide Mace"); macro(r, "spear_mace", "Spear>Mace Swap");
                 break;
             case TAB_TIMING:  // Timing
                 r.add(ints("Swap settle (ticks)", () -> c.attributeSettleTicks, v -> c.attributeSettleTicks = v, 0, 5, 1));
@@ -121,8 +121,6 @@ public class MenuScreen extends Screen {
                 r.add(ints("Lunge select wait", () -> c.lungeSwitchWaitTicks, v -> c.lungeSwitchWaitTicks = v, 0, 10, 1));
                 r.add(ints("Lunge click wait", () -> c.lungeClickWaitTicks, v -> c.lungeClickWaitTicks = v, 0, 5, 1));
                 r.add(ints("Elytra mace gap (manual)", () -> c.elytraManualGapTicks, v -> c.elytraManualGapTicks = v, 0, 5, 1));
-                r.add(ints("Riptide mace hold", () -> c.riptideHoldTicks, v -> c.riptideHoldTicks = v, 1, 10, 1));
-                r.add(ints("Riptide wait (ticks)", () -> c.riptideArmTicks, v -> c.riptideArmTicks = v, 5, 600, 5));
                 r.add(ints("Camera sync", () -> c.aimSyncTicks, v -> c.aimSyncTicks = v, 1, 10, 1));
                 r.add(ints("Xbow step gap", () -> c.expoGapTicks, v -> c.expoGapTicks = v, 0, 10, 1));
                 r.add(ints("Xbow fire distance", () -> c.expoAheadBlocks, v -> c.expoAheadBlocks = v, 1, 4, 1));

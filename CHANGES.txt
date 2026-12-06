@@ -24,3 +24,8 @@ REPLACE:  Combos, Config, KeyBinds, MenuScreen, Ui, PvpMacroMod, assets/pvpmacro
 - Stun Slam / Sword Swap / Breach Swap while gliding now use the same manual chestplate/elytra swap when "Manual Elytra Mace" is ON (packet glide exit/resume when OFF).
 - Riptide Mace: on the riptide hit it selects the mace, keeps it riptideHoldTicks (default 2, menu: Timing > Riptide mace hold) and swaps back to your item. It no longer holds the mace until the spin ends.
 - Menu opening fixed for 26.2 (Gui.setScreen / Gui.screen()): Ui.java, MenuScreen.java, AutoTotem.java.
+
+1.4.3
+- Glide restart after the manual elytra swap now retries on the next ticks (up to 6) until you are gliding again; before it tried once.
+- Riptide Mace is now just: select mace, hit what is under the crosshair, your item is put back in the same tick. (No spin detection, riptide wait/hold settings removed from the menu.)
+- NEW macro "Spear>Mace Swap" (key L by default, Macros tab toggle): select spear, attack, select mace in the SAME tick, mace stays selected through the next game tick, then your starting slot is restored.

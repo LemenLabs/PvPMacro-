@@ -131,13 +131,20 @@ public final class Combos {
     }
 
     /**
-     * Riptide Mace: remember current hotbar slot, swap to mace, hit, swap back.
-     * Does not require a trident (or any other item) — only a mace in the hotbar.
+     * Riptide Mace (1.4.3): nothing else. Press the key while the riptide is carrying you into someone: it selects the mace, hits what is under
+     * the crosshair, and your starting item is put back in the same tick. Only a mace in the hotbar is needed.
      */
     public static List<Step> riptideMace() {
-        // The player starts the Riptide spin with their own trident/water setup; this macro only needs to swap to the mace
-        // when the spin collides. No trident is searched for or required in the hotbar.
-        return List.of(riptideHitSwap(MACE, () -> c().riptideArmTicks, () -> c().riptideHoldTicks));
+        return List.of(slot("mace", MACE), attack());
+    }
+
+    /**
+     * Same-tick Spear to Mace swap (1.4.3). One game tick: remember the selected slot (the runner does that when the macro starts),
+     * select the spear, attack with it, and in that SAME tick select the mace. The mace then stays selected for the next game tick
+     * (so the server has it in hand), and only after that the runner restores the slot you started on.
+     */
+    public static List<Step> spearToMace() {
+        return List.of(slot("spear", SPEAR), attack(), slot("mace", MACE), waitTicks(() -> 1), pause(0));
     }
 
     /**

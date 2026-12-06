@@ -562,34 +562,42 @@ public final class Steps {
      * gliding again. Unlike resumeGlide(), this does not require a preceding packet-based exit.
      */
     public static Step startFallFlying() {
-        return mc -> {
-            if (mc.player == null || mc.getConnection() == null) {
-                PvpLog.info("startFallFlying skipped: no player or connection");
-                return Step.ABORT;
+        return new Step() {
+            int tries = 0;
+            @Override public int run(Minecraft mc) {
+                if (mc.player == null || mc.getConnection() == null) {
+                    PvpLog.info("startFallFlying skipped: no player or connection");
+                    return Step.ABORT;
+                }
+                if (!mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).is(Items.ELYTRA)) {
+                    msg(mc, "PvP Macro: elytra was not equipped; cannot start flying");
+                    PvpLog.info("startFallFlying aborted: elytra is not equipped");
+                    return Step.ABORT;
+                }
+                if (mc.player.isFallFlying()) { PvpLog.info("startFallFlying: gliding (after " + tries + " attempt(s))"); return 0; }
+                // 1.4.3: the glide start is retried on the next ticks (up to 6) while the client is still not gliding. One try right after the
+                // equipment swap was not always accepted. A retry is only sent while the client is NOT gliding, so it can never toggle a glide off.
+                if (tries >= 6) {
+                    msg(mc, "PvP Macro: could not resume gliding (you must be airborne)");
+                    PvpLog.info("startFallFlying gave up after " + tries + " attempts");
+                    return Step.ABORT;
+                }
+                tries++;
+                boolean canStart;
+                try { canStart = Boolean.TRUE.equals(Reflect.invokeAny(mc.player, new String[]{"tryToStartFallFlying"})); }
+                catch (ReflectiveOperationException e) {
+                    PvpLog.info("startFallFlying: vanilla glide precondition could not be checked: " + e);
+                    return Step.ABORT;
+                }
+                if (canStart) {
+                    mc.getConnection().send(new ServerboundPlayerCommandPacket(
+                            mc.player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
+                    PvpLog.info("startFallFlying: sent the glide-start command (attempt " + tries + ")");
+                } else {
+                    PvpLog.info("startFallFlying: vanilla says not yet (attempt " + tries + ")");
+                }
+                return Step.REPEAT;
             }
-            if (!mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).is(Items.ELYTRA)) {
-                msg(mc, "PvP Macro: elytra was not equipped; cannot start flying");
-                PvpLog.info("startFallFlying aborted: elytra is not equipped");
-                return Step.ABORT;
-            }
-            if (mc.player.isFallFlying()) return 0;
-            // Match MaceHelper's normal glide-start gate: only request the server start when vanilla says
-            // the player is actually in a state where gliding can begin (airborne, elytra equipped, etc.).
-            boolean canStart;
-            try { canStart = Boolean.TRUE.equals(Reflect.invokeAny(mc.player, new String[]{"tryToStartFallFlying"})); }
-            catch (ReflectiveOperationException e) {
-                PvpLog.info("startFallFlying: vanilla glide precondition could not be checked: " + e);
-                return Step.ABORT;
-            }
-            if (!canStart) {
-                msg(mc, "PvP Macro: cannot resume flight yet — you must be airborne");
-                PvpLog.info("startFallFlying aborted: vanilla tryToStartFallFlying returned false");
-                return Step.ABORT;
-            }
-            mc.getConnection().send(new ServerboundPlayerCommandPacket(
-                    mc.player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
-            PvpLog.info("startFallFlying: sent the normal glide-start command after manual chest swap");
-            return 0;
         };
     }
 

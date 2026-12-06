@@ -323,6 +323,46 @@ public final class Steps {
     }
 
     // ---------- actions ----------
+    /**
+     * Attack with the item that is selected NOW, using that item's own reach (1.4.4). mc.hitResult is picked once per frame with the reach of the
+     * item held back then, so right after a same-tick swap to a spear it cannot see targets at spear distance and plain attack() skipped them.
+     * This takes the crosshair entity if there is one, otherwise ray-casts along your look direction up to reachBlocks and hits the nearest living entity.
+     */
+    public static Step attackReach(java.util.function.DoubleSupplier reachBlocks) {
+        return mc -> {
+            net.minecraft.world.entity.Entity target = null;
+            if (mc.hitResult instanceof EntityHitResult hit) target = hit.getEntity();
+            if (target == null) {
+                try {
+                    Vec3 eye = (Vec3) Reflect.invokeAny(mc.player, new String[]{"getEyePosition"});
+                    Vec3 dir = (Vec3) Reflect.invokeAny(mc.player, new String[]{"getLookAngle"});
+                    double reach = reachBlocks.getAsDouble();
+                    Vec3 end = eye.add(dir.x * reach, dir.y * reach, dir.z * reach);
+                    AABB sweep = mc.player.getBoundingBox().expandTowards(dir.x * reach, dir.y * reach, dir.z * reach).inflate(1.0);
+                    double best = Double.MAX_VALUE;
+                    for (net.minecraft.world.entity.LivingEntity e : mc.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, sweep)) {
+                        if (e == mc.player || !e.isAlive()) continue;
+                        java.util.Optional<Vec3> p = e.getBoundingBox().inflate(0.125).clip(eye, end);
+                        if (p.isEmpty()) continue;
+                        double d = eye.distanceToSqr(p.get());
+                        if (d < best) { best = d; target = e; }
+                    }
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    PvpLog.info("attackReach: ray cast failed: " + e);
+                }
+            }
+            if (target == null) {
+                msg(mc, "PvP Macro: nothing in reach to hit");
+                PvpLog.info("attackReach: no target within reach");
+                return 0;
+            }
+            PvpLog.info("attackReach " + target);
+            mc.gameMode.attack(mc.player, target);
+            mc.player.swing(HAND);
+            return 0;
+        };
+    }
+
     /** Attack whatever entity is under the crosshair. */
     public static Step attack() {
         return mc -> {

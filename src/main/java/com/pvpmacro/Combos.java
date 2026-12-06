@@ -144,7 +144,7 @@ public final class Combos {
      * (so the server has it in hand), and only after that the runner restores the slot you started on.
      */
     public static List<Step> spearToMace() {
-        return List.of(slot("spear", SPEAR), attack(), slot("mace", MACE), waitTicks(() -> 1), pause(0));
+        return List.of(slot("spear", SPEAR), attackReach(() -> c().spearReachBlocks), slot("mace", MACE), waitTicks(() -> 1), pause(0));
     }
 
     /**

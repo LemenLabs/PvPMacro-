@@ -29,3 +29,6 @@ REPLACE:  Combos, Config, KeyBinds, MenuScreen, Ui, PvpMacroMod, assets/pvpmacro
 - Glide restart after the manual elytra swap now retries on the next ticks (up to 6) until you are gliding again; before it tried once.
 - Riptide Mace is now just: select mace, hit what is under the crosshair, your item is put back in the same tick. (No spin detection, riptide wait/hold settings removed from the menu.)
 - NEW macro "Spear>Mace Swap" (key L by default, Macros tab toggle): select spear, attack, select mace in the SAME tick, mace stays selected through the next game tick, then your starting slot is restored.
+
+1.4.4
+- Spear>Mace Swap: the spear hit now uses its own reach (crosshair entity, otherwise a ray cast up to spearReachBlocks = 4.5 in config/pvpmacro.json). Before, the crosshair target was picked with the old item reach, so far targets were skipped.

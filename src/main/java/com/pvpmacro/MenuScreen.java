@@ -113,7 +113,7 @@ public class MenuScreen extends Screen {
             case TAB_MACROS:  // Macros: on/off per macro (keys: Keybinds tab or Options > Controls)
                 macro(r, "stun_slam", "Stun Slam"); macro(r, "sword_swap", "Sword Swap"); macro(r, "breach_swap", "Breach Swap");
                 macro(r, "lunge_swap", "Lunge Swap"); macro(r, "elytra_mace", "Elytra Mace"); macro(r, "insta_cart", "Insta Cart");
-                macro(r, "expo", "Xbow Cart"); macro(r, "pearl_catch", "Pearl Catch"); macro(r, "riptide_mace", "Riptide Mace"); macro(r, "spear_mace", "Spear>Mace Swap");
+                macro(r, "expo", "Xbow Cart"); macro(r, "pearl_catch", "Pearl Catch"); macro(r, "riptide_mace", "Riptide Mace"); macro(r, "spear_mace", "Reach Swap");
                 break;
             case TAB_TIMING:  // Timing
                 r.add(ints("Swap settle (ticks)", () -> c.attributeSettleTicks, v -> c.attributeSettleTicks = v, 0, 5, 1));

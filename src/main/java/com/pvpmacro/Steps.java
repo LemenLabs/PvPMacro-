@@ -642,6 +642,16 @@ public final class Steps {
         };
     }
 
+    /** The hotbar slot the player had selected when a manual-elytra macro began; restoreOrigSlot() puts it back right after the last hit (not after the glide confirmation). */
+    private static int origSlot = -1;
+    public static Step rememberOrigSlot() { return mc -> { origSlot = mc.player.getInventory().getSelectedSlot(); return 0; }; }
+    public static Step restoreOrigSlot() {
+        return mc -> {
+            if (origSlot >= 0 && mc.player.getInventory().getSelectedSlot() != origSlot) SlotSync.select(mc, origSlot);
+            return 0;
+        };
+    }
+
     /** Game time (in ticks) when the chestplate went on; waitSinceArm() measures from here. */
     private static long armTime = 0;
 

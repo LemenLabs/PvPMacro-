@@ -37,3 +37,10 @@ REPLACE:  Combos, Config, KeyBinds, MenuScreen, Ui, PvpMacroMod, assets/pvpmacro
 - ROOT CAUSE of "does not start flying": the glide-start step trusted the client glide flag, which is only updated when the server answers, so right after the chestplate swap it still said "gliding" and no command was sent. It now always sends START_FALL_FLYING (the macros only call it after taking the elytra off), waits for the server to confirm, and re-sends once if needed.
 - Other mace macros (Stun Slam, Sword Swap, Breach Swap) with Manual Elytra Mace: the chestplate now goes on in the FIRST tick together with the first weapon switch, and the hit follows as soon as one game tick has passed (no stacked waits).
 - Spear>Mace Swap uses the game own left click (startAttack, the same as Lunge Swap uses) so the spear stab registers.
+
+1.4.6
+- Reach Swap (renamed from Spear>Mace Swap): spear stab, switch to mace, MACE HIT (crosshair, or a 3 block ray), your item back - all in one tick.
+- Manual Elytra Mace (and the other mace macros in flight): the mace is selected in tick 1 together with the chestplate; tick 2 is only hit, your item back in hand, elytra on, glide restart. Your item no longer waits for the glide confirmation.
+
+1.4.7
+- Reach Swap redone like the manual version: spear selected (target found with spear reach, 1 tick), then in ONE tick: mace selected, left click (mace hit), original item back. Config reachSwapWaitTicks (default 1).

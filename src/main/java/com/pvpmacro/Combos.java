@@ -30,6 +30,7 @@ public final class Combos {
     /** Gliding + Manual Elytra Mace ON: the chestplate goes on FIRST, together with the first slot switch of the macro (same tick), so the server has ticked the glide off by the time of the hit. */
     private static void beginGlideLeave(java.util.List<Step> steps) {
         if (manualMode()) {
+            steps.add(rememberOrigSlot());
             steps.add(equipChestItem("chestplate", chestplate()));
             steps.add(armElytraRestore());
         }
@@ -44,6 +45,7 @@ public final class Combos {
     /** After the last hit: elytra back on and glide restarted in the same tick (manual), or the packet resume. */
     private static void returnToGlide(java.util.List<Step> steps, GlideMemo glide) {
         if (manualMode()) {
+            steps.add(restoreOrigSlot());          // your item is back in hand right after the hit, before the glide restart settles
             steps.add(equipChestItem("elytra", item(Items.ELYTRA)));
             steps.add(elytraRestored());
             steps.add(startFallFlying());
@@ -145,12 +147,13 @@ public final class Combos {
     }
 
     /**
-     * Same-tick Spear to Mace swap (1.4.3). One game tick: remember the selected slot (the runner does that when the macro starts),
-     * select the spear, attack with it, and in that SAME tick select the mace. The mace then stays selected for the next game tick
-     * (so the server has it in hand), and only after that the runner restores the slot you started on.
+     * Reach Swap (1.4.7), done exactly like you do it by hand: select the spear and let the game pick the target with the SPEAR's reach
+     * (that needs one game tick, the crosshair target is only refreshed once per tick); then, in ONE tick, switch to the mace and left-click
+     * (the click runs after the switch, so it is a mace hit on the target the spear reach found), and switch back to the item you had before.
      */
     public static List<Step> spearToMace() {
-        return List.of(slot("spear", SPEAR), clickAttack(), slot("mace", MACE), waitTicks(() -> 1), pause(0));
+        return List.of(rememberOrigSlot(), slot("spear", SPEAR), waitTicks(() -> Math.max(1, c().reachSwapWaitTicks)),
+                slot("mace", MACE), clickAttack(), restoreOrigSlot());
     }
 
     /**
@@ -167,11 +170,15 @@ public final class Combos {
             // 1.4.0 quick manual sequence. Tick 1: chestplate on (so the glide flag drops). Tick 1 + gap (default 1 = the very next tick,
             // the minimum the server needs to tick the glide flag off): mace, hit, elytra back on and the glide restart ALL in the same tick,
             // nothing waits after the hit. Packets of one tick reach the server in order, so the hit lands while the chestplate is still worn.
+            // 1.4.6: the mace is also selected in tick 1, so tick 2 is only: hit, your item back, elytra on, glide restart (the minimum possible).
             return List.of(
+                    rememberOrigSlot(),
                     equipChestItem("chestplate", chestplate()),
                     armElytraRestore(),               // if the macro stops from here on (no mace, error, cancel) the runner puts the elytra back
+                    slot("mace", MACE),
                     waitSinceArm(() -> c().elytraManualGapTicks),
-                    slot("mace", MACE), attack(),
+                    attack(),
+                    restoreOrigSlot(),
                     equipChestItem("elytra", item(Items.ELYTRA)),
                     elytraRestored(),
                     startFallFlying()
